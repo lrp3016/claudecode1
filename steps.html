@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>部署步骤 — Claude Code × DeepSeek | AI启航学院</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #06060e;
+  --bg-secondary: #0a0a18;
+  --bg-card: rgba(15, 15, 40, 0.6);
+  --text-primary: #e8e8f0;
+  --text-secondary: #9898b8;
+  --accent-cyan: #00e5ff;
+  --accent-blue: #448aff;
+  --accent-purple: #b388ff;
+  --accent-pink: #ff4081;
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glow-cyan: 0 0 30px rgba(0, 229, 255, 0.3);
+  --glow-purple: 0 0 30px rgba(179, 136, 255, 0.3);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Noto Sans SC', sans-serif;
+}
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::-webkit-scrollbar { width: 6px; }
+body::-webkit-scrollbar-track { background: var(--bg-primary); }
+body::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple)); border-radius: 3px; }
+
+a { color: inherit; text-decoration: none; }
+
+.container { max-width: 900px; margin: 0 auto; padding: 0 40px; }
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  padding: 0 40px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(6,6,14,0.75);
+  border-bottom: 1px solid var(--glass-border);
+  transition: background 0.3s;
+}
+.nav-inner {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 72px;
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.4rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+}
+.nav-links { display: flex; gap: 40px; list-style: none; align-items: center; }
+.nav-links a {
+  font-size: 0.875rem; font-weight: 500;
+  color: var(--text-secondary); transition: color 0.3s;
+  position: relative; letter-spacing: 0.02em;
+}
+.nav-links a::after {
+  content: ''; position: absolute; bottom: -4px; left: 0;
+  width: 0; height: 1px; background: var(--accent-cyan);
+  transition: width 0.3s ease;
+}
+.nav-links a:hover { color: var(--text-primary); }
+.nav-links a:hover::after { width: 100%; }
+.nav-links a.active { color: var(--accent-cyan); }
+.nav-links a.active::after { width: 100%; }
+
+/* Hamburger */
+.hamburger { display: none; flex-direction: column; gap: 5px; background: none; border: none; cursor: pointer; padding: 4px; z-index: 1001; }
+.hamburger span { display: block; width: 24px; height: 2px; background: var(--text-primary); border-radius: 2px; transition: all 0.3s ease; }
+.hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px,5px); }
+.hamburger.active span:nth-child(2) { opacity: 0; }
+.hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(5px,-5px); }
+.mobile-menu { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(6,6,14,0.96); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); flex-direction: column; align-items: center; justify-content: center; gap: 36px; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+.mobile-menu.active { opacity: 1; pointer-events: all; }
+.mobile-menu a { font-family: var(--font-display); font-size: 1.4rem; font-weight: 600; color: var(--text-secondary); transition: color 0.3s; }
+.mobile-menu a:hover, .mobile-menu a.active { color: var(--accent-cyan); }
+
+.nav-back {
+  padding: 10px 24px;
+  background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(179,136,255,0.15));
+  border: 1px solid rgba(0,229,255,0.3);
+  border-radius: 50px;
+  font-size: 0.875rem; font-weight: 600;
+  color: var(--accent-cyan); cursor: pointer;
+  transition: all 0.3s ease; font-family: var(--font-body);
+}
+.nav-back:hover {
+  background: linear-gradient(135deg, rgba(0,229,255,0.25), rgba(179,136,255,0.25));
+  box-shadow: var(--glow-cyan); transform: translateY(-1px);
+}
+
+/* ============================================
+   PAGE HERO — 学校照片背景
+   ============================================ */
+.page-hero {
+  position: relative; padding: 160px 0 80px;
+  text-align: center; overflow: hidden;
+}
+.page-hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background: url('相关照片/7358db0366c7e5e8e3d2dc348e90b853.png') center/cover no-repeat;
+  animation: kenBurns 20s ease-in-out infinite alternate;
+}
+@keyframes kenBurns {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.08); }
+}
+.page-hero-overlay {
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg,
+    rgba(6,6,14,0.8) 0%,
+    rgba(6,6,14,0.5) 50%,
+    rgba(6,6,14,0.9) 100%
+  );
+}
+.page-hero-content { position: relative; z-index: 2; }
+.page-label {
+  font-family: var(--font-display);
+  font-size: 0.75rem; text-transform: uppercase;
+  letter-spacing: 0.2em; color: var(--accent-cyan);
+  margin-bottom: 16px;
+}
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  font-weight: 700; line-height: 1.2;
+  letter-spacing: -0.02em; margin-bottom: 16px;
+}
+.page-title-gradient {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.page-subtitle {
+  font-size: 1.1rem; color: var(--text-secondary);
+  max-width: 500px; margin: 0 auto;
+}
+
+/* Step progress bar */
+.step-progress {
+  position: relative; z-index: 2;
+  display: flex; justify-content: center; gap: 12px;
+  padding: 0 0 60px;
+}
+.step-progress-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  transition: all 0.3s;
+}
+.step-progress-dot.done { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+
+/* ============================================
+   STEP CARDS — 清晰卡片布局
+   ============================================ */
+.steps-list {
+  position: relative; z-index: 2;
+  padding: 0 0 120px;
+}
+.step-card {
+  position: relative;
+  margin-bottom: 32px;
+  padding: 48px;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+}
+.step-card:hover {
+  border-color: rgba(0,229,255,0.25);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 40px rgba(0,229,255,0.05);
+  transform: translateX(6px);
+}
+
+.step-card-header {
+  display: flex; align-items: flex-start; gap: 28px;
+  margin-bottom: 24px;
+}
+.step-number {
+  flex-shrink: 0;
+  width: 72px; height: 72px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,229,255,0.06);
+  border: 2px solid rgba(0,229,255,0.25);
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-size: 1.6rem; font-weight: 700;
+  color: var(--accent-cyan);
+}
+.step-title-area h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem; font-weight: 600;
+  margin-bottom: 6px;
+}
+.step-title-area .step-tag {
+  font-size: 0.75rem; color: var(--accent-cyan);
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+
+.step-body {
+  padding-left: 100px;
+}
+.step-body p {
+  font-size: 1rem; color: var(--text-secondary);
+  line-height: 1.8; margin-bottom: 20px;
+}
+
+/* Code block */
+.step-code {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 20px 24px;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.9rem;
+  color: var(--accent-cyan);
+  overflow-x: auto;
+  white-space: nowrap;
+  position: relative;
+}
+.step-code .prompt { color: var(--accent-cyan); }
+.step-code .cmd { color: var(--text-primary); }
+.step-code .comment { color: rgba(255,255,255,0.3); }
+.step-code .string { color: #7ec699; }
+
+.step-tip {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: rgba(0,229,255,0.04);
+  border-left: 2px solid var(--accent-cyan);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.85rem; color: var(--text-secondary);
+  line-height: 1.7;
+}
+.step-tip strong { color: var(--accent-cyan); }
+
+/* ============================================
+   CHECKLIST BOTTOM
+   ============================================ */
+.checklist-section {
+  position: relative; z-index: 2;
+  padding: 0 0 120px; text-align: center;
+}
+.checklist-title {
+  font-family: var(--font-display);
+  font-size: 1.8rem; font-weight: 700;
+  margin-bottom: 10px;
+}
+.checklist-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 14px; margin-top: 40px; text-align: left;
+}
+.checklist-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  transition: all 0.3s;
+}
+.checklist-item:hover {
+  border-color: rgba(0,229,255,0.2);
+}
+.checklist-check {
+  flex-shrink: 0;
+  width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,229,255,0.1);
+  border-radius: 50%;
+  color: var(--accent-cyan); font-size: 0.8rem;
+}
+
+.ready-cta {
+  margin-top: 48px;
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+}
+.btn {
+  padding: 14px 36px; border-radius: 50px;
+  font-size: 0.95rem; font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer; transition: all 0.3s ease;
+  border: none; letter-spacing: 0.01em;
+  display: inline-block;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  color: #000;
+  box-shadow: 0 4px 24px rgba(0,229,255,0.3);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(0,229,255,0.5);
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text-primary);
+}
+.btn-outline:hover {
+  border-color: var(--accent-purple);
+  background: rgba(179,136,255,0.08);
+  transform: translateY(-2px);
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+.footer {
+  position: relative; z-index: 1;
+  padding: 60px 0 40px;
+  border-top: 1px solid var(--glass-border);
+  background: rgba(10,10,24,0.8);
+  backdrop-filter: blur(10px);
+}
+.footer-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 40px;
+  display: flex; justify-content: space-between;
+  align-items: center; flex-wrap: wrap; gap: 24px;
+}
+.footer-logo {
+  font-family: var(--font-display);
+  font-size: 1.3rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.footer-links { display: flex; gap: 32px; list-style: none; flex-wrap: wrap; }
+.footer-links a { font-size: 0.85rem; color: var(--text-secondary); transition: color 0.3s; }
+.footer-links a:hover { color: var(--accent-cyan); }
+.footer-copy { font-size: 0.8rem; color: var(--text-secondary); }
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+  .container { padding: 0 20px; }
+  .nav { padding: 0 20px; }
+  .nav-inner { height: 60px; }
+  .nav-logo { font-size: 1.2rem; }
+  .nav-links, .nav-back { display: none; }
+  .hamburger { display: flex; }
+  .mobile-menu { display: flex; }
+
+  .page-hero { padding: 120px 0 50px; }
+  .page-hero-bg { background-attachment: scroll !important; }
+  .page-title { font-size: clamp(1.6rem, 8vw, 2rem); }
+  .page-subtitle { font-size: 0.9rem; }
+
+  .step-card { padding: 24px 18px; margin-bottom: 20px; }
+  .step-card-header { gap: 14px; margin-bottom: 16px; }
+  .step-body { padding-left: 0; }
+  .step-number { width: 48px; height: 48px; border-radius: 14px; font-size: 1.2rem; }
+  .step-title-area h2 { font-size: 1.1rem; }
+  .step-code { font-size: 0.7rem; padding: 14px; white-space: pre-wrap; word-break: break-all; }
+  .step-tip { font-size: 0.78rem; padding: 12px 14px; }
+  .step-progress { padding-bottom: 30px; gap: 8px; }
+  .step-progress-dot { width: 8px; height: 8px; }
+
+  .checklist-grid { grid-template-columns: 1fr; }
+  .checklist-title { font-size: 1.4rem; }
+  .checklist-item { font-size: 0.82rem; padding: 12px 14px; }
+  .ready-cta { flex-direction: column; align-items: center; gap: 10px; }
+  .ready-cta .btn { width: 100%; max-width: 280px; text-align: center; }
+
+  .footer-inner { flex-direction: column; text-align: center; padding: 0 20px; }
+  .footer-links { justify-content: center; gap: 20px; }
+}
+
+@media (max-width: 380px) {
+  .page-title { font-size: 1.4rem; }
+  .step-title-area h2 { font-size: 1rem; }
+  .step-code { font-size: 0.65rem; }
+  .btn { padding: 12px 24px; font-size: 0.85rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">AI·EXPRESS</a>
+    <ul class="nav-links">
+      <li><a href="index.html">首页</a></li>
+      <li><a href="why.html">为什么学AI</a></li>
+      <li><a href="steps.html" class="active">部署步骤</a></li>
+      <li><a href="contact.html">联系 & 教程</a></li>
+    </ul>
+    <a href="index.html" class="nav-back">← 返回首页</a>
+    <button class="hamburger" id="hamburger" aria-label="菜单"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="index.html" onclick="closeMenu()">首页</a>
+  <a href="why.html" onclick="closeMenu()">为什么学AI</a>
+  <a href="steps.html" class="active" onclick="closeMenu()">部署步骤</a>
+  <a href="contact.html" onclick="closeMenu()">联系 & 教程</a>
+</div>
+
+<!-- Page Hero -->
+<section class="page-hero">
+  <div class="page-hero-bg"></div>
+  <div class="page-hero-overlay"></div>
+  <div class="page-hero-content">
+    <div class="container">
+      <div class="page-label">Deployment Guide</div>
+      <h1 class="page-title">
+        六步部署 <span class="page-title-gradient">Claude Code</span>
+      </h1>
+      <p class="page-subtitle">
+        全程无需魔法，国内网络流畅部署。接入 DeepSeek V4 Pro，享受百万级上下文 AI 编程体验。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Step Progress Indicators -->
+<div class="step-progress">
+  <span class="step-progress-dot done" id="dot1"></span>
+  <span class="step-progress-dot" id="dot2"></span>
+  <span class="step-progress-dot" id="dot3"></span>
+  <span class="step-progress-dot" id="dot4"></span>
+  <span class="step-progress-dot" id="dot5"></span>
+  <span class="step-progress-dot" id="dot6"></span>
+</div>
+
+<!-- Steps -->
+<section class="steps-list">
+  <div class="container">
+
+    <!-- Step 1 -->
+    <div class="step-card" id="step1">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">01</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">环境准备</span>
+          <h2>检查基础环境，确保电脑有运行条件</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>这一步是为了确认你的电脑已经安装了必备的底层运行软件，否则后续的命令会全部报错。</p>
+        <div class="step-code">
+          <span class="prompt">$</span> <span class="cmd">node -v</span><br>
+          <span class="comment"># 有版本号说明已安装 → v20.11.0</span><br><br>
+          <span class="prompt">$</span> <span class="cmd">npm -v</span><br>
+          <span class="comment"># 检查包管理器 → 10.2.4</span><br><br>
+          <span class="prompt">$</span> <span class="cmd">git -v</span><br>
+          <span class="comment"># 确保程序有读取和修改代码的权限</span>
+        </div>
+        <div class="step-tip">
+          <strong>前置条件：</strong>需提前安装 <strong>Node.js</strong>（<a href="https://nodejs.org/en" target="_blank" style="color:var(--accent-cyan)">nodejs.org</a>）和 <strong>Git</strong>（<a href="https://git-scm.com/" target="_blank" style="color:var(--accent-cyan)">git-scm.com</a>）。去官网搜索并下载适合你电脑的版本即可。
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step-card" id="step2">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">02</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">镜像切换</span>
+          <h2>切换国内下载通道，防止安装卡死</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>默认的下载源在国外，不使用魔法肯定会断连。将 npm 镜像源切换至淘宝镜像，确保下载速度飞快且稳定不掉线。</p>
+        <div class="step-code">
+          <span class="prompt">$</span> <span class="cmd">npm config set registry <span class="string">https://registry.npmmirror.com/</span></span>
+        </div>
+        <div class="step-tip">
+          <strong>目的：</strong>让接下来的安装命令直接从国内服务器下载文件，速度更快且不掉线。此设置全局生效，一次配置永久使用。
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step-card" id="step3">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">03</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">安装</span>
+          <h2>安装并验证 Claude Code</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>一键安装 Anthropic 官方的 Claude Code CLI 工具。安装完成后验证版本号，确认程序已成功装进你的电脑。</p>
+        <div class="step-code">
+          <span class="prompt">$</span> <span class="cmd">npm install -g @anthropic-ai/claude-code</span><br>
+          <span class="comment"># 等待安装完成...</span><br><br>
+          <span class="prompt">$</span> <span class="cmd">claude --version</span><br>
+          <span class="comment"># 能显示版本号说明安装成功 ✓</span>
+        </div>
+        <div class="step-tip">
+          <strong>提示：</strong>如果安装过程报权限错误，Windows 用户请以管理员身份运行命令行，Mac/Linux 用户在命令前加 <strong>sudo</strong>。
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="step-card" id="step4">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">04</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">绕过登录</span>
+          <h2>制造"假象"，跳过官方强制登录</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>Claude Code 默认会在第一次启动时强制打开浏览器，让你登录海外的官方账号。既然不用魔法，就必须绕过这一步。</p>
+        <div class="step-code">
+          <span class="comment">// 找到电脑系统里的 .claude.json 文件（通常在用户根目录）</span><br>
+          <span class="comment">// 在文件末尾添加：</span><br>
+          <span class="string">"hasCompletedOnboarding"</span>: <span class="cmd">true</span>
+        </div>
+        <div class="step-tip">
+          <strong>注意：</strong>在文件代码的末尾加一个<strong>英文逗号</strong> <code>,</code> 然后换行填入以上代码。所有符号一定要用英文输入。目的：骗过系统，让它以为你已经登录过了，从而直接放行。
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="step-card" id="step5">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">05</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">切换模型</span>
+          <h2>用 ccswitch 接入 DeepSeek（偷梁换柱）</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>这是最关键的一步，把原本指向 Claude 官方的连接，强制切换到 DeepSeek 的服务器上。</p>
+        <div class="step-code">
+          <span class="comment"># 从 GitHub 获取 ccswitch 工具</span><br>
+          <span class="comment"># https://github.com/farion1231/cc-switch/releases</span><br>
+          <span class="comment"># （如 GitHub 进不去，去微软商店下载"瓦特加速器"加速 GitHub）</span><br><br>
+          <span class="comment"># 启动 ccswitch 后，根据提示填入：</span><br>
+          <span class="cmd">API Key</span>  <span class="comment">← 从 DeepSeek 获取</span><br>
+          <span class="cmd">Base URL</span> <span class="comment">← DeepSeek 接口地址</span><br>
+          <span class="cmd">Model</span>    <span class="comment">← </span><span class="string">deepseek-v4-pro[1m]</span>
+        </div>
+        <div class="step-tip">
+          <strong>关键：</strong>模型名称必须精准填入 <strong>deepseek-v4-pro[1m]</strong>，其中 [1m] 代表一百万上下文窗口。配置完成后，ccswitch 会将所有请求转发到 DeepSeek 服务器。
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="step-card" id="step6">
+      <div class="step-card-header">
+        <div class="step-number"><span class="step-number-inner">06</span></div>
+        <div class="step-title-area">
+          <span class="step-tag">启动</span>
+          <h2>正式启动，享受 AI 编程体验</h2>
+        </div>
+      </div>
+      <div class="step-body">
+        <p>一切就绪！在命令行输入 claude 唤醒程序。表面上运行的是 Claude Code，但背后负责思考和写代码的大脑，已经变成了 DeepSeek V4 Pro。</p>
+        <div class="step-code">
+          <span class="prompt">$</span> <span class="cmd">claude</span><br>
+          <span class="comment"># ⚡ Claude Code 已启动</span><br>
+          <span class="comment"># 后端模型: DeepSeek V4 Pro [1M Context]</span><br>
+          <span class="comment"># 你好！请问有什么可以帮助你的？</span>
+        </div>
+        <div class="step-tip">
+          <strong>完成！</strong>现在你可以在命令行中与 AI 对话、编写代码、调试程序。享受 1M 超长上下文带来的极致编程体验。
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Checklist -->
+<section class="checklist-section">
+  <div class="container">
+    <h2 class="checklist-title">
+      <span class="page-title-gradient">部署清单</span>
+    </h2>
+    <p style="color:var(--text-secondary); margin-bottom:8px;">逐项确认，确保每一步都已完成</p>
+
+    <div class="checklist-grid">
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> Node.js 已安装（node -v 有版本号）
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> Git 已安装（git -v 有版本号）
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> npm 镜像已切换到淘宝源
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> Claude Code 已安装（claude --version）
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> .claude.json 已添加免登录配置
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> ccswitch 已配置 API Key + Base URL
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> 模型已设置为 deepseek-v4-pro[1m]
+      </div>
+      <div class="checklist-item">
+        <span class="checklist-check">✓</span> 输入 claude 能正常启动
+      </div>
+    </div>
+
+    <div class="ready-cta">
+      <a href="index.html" class="btn btn-outline">← 返回首页</a>
+      <a href="https://nodejs.org/en" target="_blank" class="btn btn-outline">Node.js 官网</a>
+      <a href="https://git-scm.com/" target="_blank" class="btn btn-outline">Git 官网</a>
+      <a href="https://github.com/farion1231/cc-switch/releases" target="_blank" class="btn btn-primary">ccswitch 下载</a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-logo">AI·EXPRESS</div>
+    <ul class="footer-links">
+      <li><a href="index.html">首页</a></li>
+      <li><a href="why.html">为什么学AI</a></li>
+      <li><a href="steps.html">部署步骤</a></li>
+      <li><a href="contact.html">联系 & 教程</a></li>
+    </ul>
+    <div class="footer-copy">&copy; 2026 AI Express Academy. 拥抱AI，拥抱未来。</div>
+  </div>
+</footer>
+
+<script>
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobileMenu');
+hamburger.addEventListener('click', () => {
+  hamburger.classList.toggle('active');
+  mobileMenu.classList.toggle('active');
+  document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+});
+function closeMenu() {
+  hamburger.classList.remove('active');
+  mobileMenu.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Nav scroll effect
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.style.background = window.pageYOffset > 100
+    ? 'rgba(6,6,14,0.9)'
+    : 'rgba(6,6,14,0.75)';
+});
+
+// Progress dots update on scroll
+const stepCards = document.querySelectorAll('.step-card');
+const dots = [document.getElementById('dot1'), document.getElementById('dot2'),
+  document.getElementById('dot3'), document.getElementById('dot4'),
+  document.getElementById('dot5'), document.getElementById('dot6')];
+
+const dotObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    const idx = Array.from(stepCards).indexOf(entry.target);
+    if (idx >= 0 && dots[idx]) {
+      if (entry.isIntersecting) {
+        dots[idx].classList.add('done');
+      }
+    }
+  });
+}, { threshold: 0.4, rootMargin: '0px 0px -20px 0px' });
+
+stepCards.forEach(card => dotObserver.observe(card));
+</script>
+
+</body>
+</html>
